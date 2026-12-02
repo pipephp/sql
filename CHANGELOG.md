@@ -2,7 +2,7 @@
 
 All notable changes to `pipe/sql`.
 
-## Unreleased (planned 0.2.0)
+## v0.2.0 — 2026-12-02
 
 ### Breaking
 - `$connection`, `$stmt` and `$lastResult` are no longer public; use `pdo()`, `statement()`, `lastResult()`.
