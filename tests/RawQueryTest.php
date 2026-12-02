@@ -2,8 +2,8 @@
 
 use Pipe\SQL;
 
-beforeAll(function () {
-    db()->connect("127.0.0.1", "root", "pass", "test");
+beforeEach(function () {
+    mysql_or_skip();
 });
 
 it("cat run raw queries", function () {
@@ -27,7 +27,7 @@ it("cat run raw queries", function () {
     ");
     $r = db()->raw("select * from users");
 
-    expect($r->stmt->fetchAll())->toBeArray()->toHaveCount(6);
+    expect($r->statement()->fetchAll())->toBeArray()->toHaveCount(6);
 });
 
 it("cat run raw queries and fetch first", function () {
@@ -49,7 +49,7 @@ it("cat run raw queries and fetch first", function () {
         ('6mark', 'pa4$', now(), now(), '0'),
         ('7mark', 'pa4$', now(), now(), '0')
     ");
-    $r = db()->raw("select * from users")->stmt->fetch();
+    $r = db()->raw("select * from users")->statement()->fetch();
 
     expect($r)->toBeObject();
     expect($r->id)->toEqual(1);

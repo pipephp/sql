@@ -2,8 +2,8 @@
 
 use Pipe\SQL;
 
-beforeAll(function () {
-    db()->connect("127.0.0.1", "root", "pass", "test");
+beforeEach(function () {
+    mysql_or_skip();
     db()->raw("DROP TABLE IF EXISTS users");
     db()->raw("CREATE TABLE `users` (
       `id` int unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,

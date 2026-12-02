@@ -1,50 +1,52 @@
 <?php
 
-/*
-|--------------------------------------------------------------------------
-| Test Case
-|--------------------------------------------------------------------------
-|
-| The closure you provide to your test functions is always bound to a specific PHPUnit test
-| case class. By default, that class is "PHPUnit\Framework\TestCase". Of course, you may
-| need to change it using the "uses()" function to bind a different classes or traits.
-|
-*/
+use Pipe\SQL;
 
-// uses(Tests\TestCase::class)->in('Feature');
-
-/*
-|--------------------------------------------------------------------------
-| Expectations
-|--------------------------------------------------------------------------
-|
-| When you're writing tests, you often need to check that values meet certain conditions. The
-| "expect()" function gives you access to a set of "expectations" methods that you can use
-| to assert different things. Of course, you may extend the Expectation API at any time.
-|
-*/
-
-//expect()->extend('toBeOne', function () {
-//    return $this->toBe(1);
-//});
-
-/*
-|--------------------------------------------------------------------------
-| Functions
-|--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
-*/
-class DBTMP
+/** MySQL settings for the integration tests; override with DB_HOST, DB_USER, DB_PASS, DB_NAME. */
+function mysql_settings(): array
 {
-    public static $db;
+    return [
+        getenv('DB_HOST') ?: '127.0.0.1',
+        getenv('DB_USER') ?: 'root',
+        getenv('DB_PASS') ?: 'pass',
+        getenv('DB_NAME') ?: 'test',
+    ];
 }
-function db()
-{
-    return DBTMP::$db;
-}
-DBTMP::$db = new Pipe\SQL();
 
+/** Shared lazily-configured MySQL connection. */
+function db(): SQL
+{
+    static $db = null;
+    if ($db === null) {
+        [$host, $user, $pass, $name] = mysql_settings();
+        $db = (new SQL())->configure("mysql:host=$host;dbname=$name;charset=utf8mb4", $user, $pass);
+    }
+
+    return $db;
+}
+
+/** Skip the current test when no MySQL server is reachable. */
+function mysql_or_skip(): void
+{
+    static $available = null;
+    if ($available === null) {
+        try {
+            db()->pdo();
+            $available = true;
+        } catch (PDOException) {
+            $available = false;
+        }
+    }
+    if (!$available) {
+        test()->markTestSkipped('MySQL is not available (set DB_HOST, DB_USER, DB_PASS, DB_NAME).');
+    }
+}
+
+/** In-memory SQLite connection with a users table. */
+function sqlite(): SQL
+{
+    $db = (new SQL())->configure('sqlite::memory:');
+    $db->raw('CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)');
+
+    return $db;
+}
